@@ -1,6 +1,6 @@
 module github.com/Sibunnayak/stocky-assignment
 
-go 1.25.3
+go 1.25
 
 require (
 	github.com/bwmarrin/snowflake v0.3.0
