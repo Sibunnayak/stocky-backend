@@ -7,7 +7,6 @@ import (
 	"github.com/Sibunnayak/stocky-assignment/internal/service"
 )
 
-// POST /api/register
 func RegisterHandler(c *gin.Context) {
 	var req struct {
 		Name     string `json:"name" binding:"required"`
@@ -34,7 +33,6 @@ func RegisterHandler(c *gin.Context) {
 	})
 }
 
-// POST /api/login
 func LoginHandler(c *gin.Context) {
 	var req struct {
 		Email    string `json:"email" binding:"required,email"`
@@ -57,7 +55,6 @@ func LoginHandler(c *gin.Context) {
 	})
 }
 
-// GET /api/user?email=&id=&mobile=
 func GetUserHandler(c *gin.Context) {
 	queryParams := map[string]string{
 		"id":     c.Query("id"),
@@ -74,7 +71,6 @@ func GetUserHandler(c *gin.Context) {
 	c.JSON(http.StatusOK, user)
 }
 
-// GET /api/users → list all users
 func ListUsersHandler(c *gin.Context) {
 	users, err := service.ListUsersService()
 	if err != nil {

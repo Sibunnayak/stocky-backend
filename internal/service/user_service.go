@@ -55,8 +55,7 @@ func LoginUser(email, password string) (string, error) {
 	if !helper.CheckPassword(password, user.PasswordHash) {
 		return "", errors.New("invalid credentials")
 	}
-
-	// get expiry duration from .env (in hours)
+	// token expiration
 	expHoursStr := os.Getenv("JWT_EXP_HOURS")
 	if expHoursStr == "" {
 		expHoursStr = "24" // default 24 hours

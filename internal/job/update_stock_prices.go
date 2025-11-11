@@ -8,12 +8,16 @@ import (
 	"github.com/Sibunnayak/stocky-assignment/db"
 	"github.com/Sibunnayak/stocky-assignment/internal/helper"
 	"github.com/Sibunnayak/stocky-assignment/model"
-	"go.uber.org/zap"
+	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"
 )
 
-var logger, _ = zap.NewProduction()
-var sugar = logger.Sugar()
+var logger *logrus.Logger
+
+func SetLogger(l *logrus.Logger) {
+    logger = l
+}
+
 
 // StartStockPriceUpdater starts the cron job
 func StartStockPriceUpdater() {
@@ -24,20 +28,20 @@ func StartStockPriceUpdater() {
 
 	d, err := time.ParseDuration(interval)
 	if err != nil {
-		sugar.Errorw("Invalid CRON_INTERVAL, using 1h", "error", err)
+		logger.WithError(err).Warn("Invalid CRON_INTERVAL format, using default 1h")
 		d = time.Hour
 	}
 
-	sugar.Infow("Starting stock price updater cron job", "interval", d)
+	logger.WithField("interval", d).Info("Starting stock price updater cron job")
 
 	ticker := time.NewTicker(d)
 	go func() {
 		for range ticker.C {
 			err := UpdateAllUserPortfolios()
 			if err != nil {
-				sugar.Errorw("Failed to update portfolios", "error", err)
+				logger.WithError(err).Error("Failed to update user portfolios")
 			} else {
-				sugar.Infow("All user portfolios updated successfully")
+				logger.Info("All user portfolios updated successfully")
 			}
 		}
 	}()
@@ -47,10 +51,11 @@ func StartStockPriceUpdater() {
 func UpdateAllUserPortfolios() error {
 	var portfolios []model.UserPortfolio
 	if err := db.DB.Find(&portfolios).Error; err != nil {
+		logger.WithError(err).Error("Failed to fetch user portfolios from DB")
 		return err
 	}
 
-	sugar.Infow("Fetched portfolios", "count", len(portfolios))
+	logger.WithField("count", len(portfolios)).Info("Fetched portfolios for update")
 
 	// Map to track unique stock symbols
 	stockSymbols := make(map[string]struct{})
@@ -90,18 +95,27 @@ func UpdateAllUserPortfolios() error {
 	priceMap := make(map[string]float64)
 	for sp := range ch {
 		if sp.err != nil {
-			sugar.Errorw("Failed to fetch price for symbol", "symbol", sp.symbol, "error", sp.err)
+			logger.WithFields(logrus.Fields{
+				"symbol": sp.symbol,
+				"error":  sp.err,
+			}).Error("Failed to fetch stock price")
 			continue
 		}
 		priceMap[sp.symbol] = sp.price
-		sugar.Infow("Fetched price for symbol", "symbol", sp.symbol, "price", sp.price)
+		logger.WithFields(logrus.Fields{
+			"symbol": sp.symbol,
+			"price":  sp.price,
+		}).Info("Fetched stock price successfully")
 	}
 
 	// Update all portfolios
 	for i := range portfolios {
 		price, ok := priceMap[portfolios[i].StockSymbol]
 		if !ok {
-			sugar.Warnw("Skipping portfolio update, price missing", "user_id", portfolios[i].UserID, "symbol", portfolios[i].StockSymbol)
+			logger.WithFields(logrus.Fields{
+				"user_id": portfolios[i].UserID,
+				"symbol":  portfolios[i].StockSymbol,
+			}).Warn("Skipping portfolio update — price missing")
 			continue
 		}
 
@@ -110,9 +124,18 @@ func UpdateAllUserPortfolios() error {
 			return tx.Save(&portfolios[i]).Error
 		})
 		if err != nil {
-			sugar.Errorw("Failed to update portfolio", "user_id", portfolios[i].UserID, "symbol", portfolios[i].StockSymbol, "error", err)
+			logger.WithFields(logrus.Fields{
+				"user_id": portfolios[i].UserID,
+				"symbol":  portfolios[i].StockSymbol,
+				"error":   err,
+			}).Error("Failed to update portfolio")
 		} else {
-			sugar.Infow("Portfolio updated", "user_id", portfolios[i].UserID, "symbol", portfolios[i].StockSymbol, "price", price, "total_value", portfolios[i].TotalValueINR)
+			logger.WithFields(logrus.Fields{
+				"user_id":     portfolios[i].UserID,
+				"symbol":      portfolios[i].StockSymbol,
+				"price":       price,
+				"total_value": portfolios[i].TotalValueINR,
+			}).Info("Portfolio updated successfully")
 		}
 	}
 

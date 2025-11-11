@@ -5,7 +5,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/Sibunnayak/stocky-assignment/internal/service"
 )
-// PortfolioHandler handles GET /portfolio/:userId
+
 func PortfolioHandler(c *gin.Context) {
 	userID, _ := strconv.ParseInt(c.Param("userId"), 10, 64)
 	data, err := service.GetPortfolio(userID)

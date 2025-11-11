@@ -8,7 +8,7 @@ type UserPortfolio struct {
 	StockSymbol  string    `gorm:"size:20;not null"`
 	TotalQuantity float64  `gorm:"type:numeric(18,6);not null"`
 	CurrentPrice  float64  `gorm:"type:numeric(18,4);not null;default:0"`
-	TotalValueINR float64  `gorm:"type:numeric(18,4);generated always as (total_quantity * current_price) stored"`
+	TotalValueINR float64  `gorm:"type:numeric(18,4);->"`
 	UpdatedAt     time.Time `gorm:"default:now()"`
 }
 

@@ -19,27 +19,6 @@ func GetUserByEmail(email string) (*model.User, error) {
 	return &user, nil
 }
 
-func GetUserByID(id int64) (*model.User, error) {
-	var user model.User
-	if err := db.DB.First(&user, "id = ?", id).Error; err != nil {
-		return nil, err
-	}
-	return &user, nil
-}
-
-func UpdateUser(user *model.User) error {
-	return db.DB.Save(user).Error
-}
-
-func DeleteUser(id int64) error {
-	res := db.DB.Delete(&model.User{}, "id = ?", id)
-	if res.RowsAffected == 0 {
-		return errors.New("user not found")
-	}
-	return res.Error
-}
-
-// Fetch single user by ID, email or mobile
 func GetUser(id *int64, email, mobile *string) (*model.User, error) {
 	var user model.User
 	query := db.DB.Model(&model.User{})
@@ -59,7 +38,6 @@ func GetUser(id *int64, email, mobile *string) (*model.User, error) {
 	return &user, nil
 }
 
-// Fetch all users
 func GetAllUsers() ([]model.User, error) {
 	var users []model.User
 	if err := db.DB.Find(&users).Error; err != nil {

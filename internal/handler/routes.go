@@ -15,12 +15,11 @@ func RegisterUserRoutes(rg *gin.RouterGroup) {
 	rg.POST("/login", LoginHandler)
 }
 
-// RegisterStockRoutes registers stock-related routes
 func RegisterStockRoutes(rg *gin.RouterGroup) {
 	rg.GET("/stocks/indian", GetAllIndianStocks)
 }
 
-// RegisterSharedRoutes registers routes accessible by both admin and user
+// RegisterSharedRoutes accessible by both admin and user
 func RegisterSharedRoutes(rg *gin.RouterGroup) {
 	rg.GET("/today-stocks/:userId", TodayRewardsHandler)
 	rg.GET("/historical-inr/:userId", HistoricalINRHandler)

@@ -6,12 +6,14 @@ import (
 
 	"github.com/gin-gonic/gin"
 	"github.com/joho/godotenv"
+	"github.com/sirupsen/logrus"
 
 	"github.com/Sibunnayak/stocky-assignment/db"
 	"github.com/Sibunnayak/stocky-assignment/internal/handler"
 	"github.com/Sibunnayak/stocky-assignment/internal/helper"
+	"github.com/Sibunnayak/stocky-assignment/internal/job"
 	"github.com/Sibunnayak/stocky-assignment/internal/middleware"
-	"go.uber.org/zap"
+	"github.com/Sibunnayak/stocky-assignment/internal/service"
 )
 
 func main() {
@@ -19,21 +21,31 @@ func main() {
 	if err := godotenv.Load(); err != nil {
 		log.Println("⚠️  No .env file found, reading environment from system")
 	}
+	logger := logrus.New()
+	logger.SetOutput(os.Stdout)
+	logger.SetLevel(logrus.InfoLevel)
+	logger.SetFormatter(&logrus.TextFormatter{
+		FullTimestamp: true,
+		ForceColors:   true,
+	})
+	handler.SetLogger(logger)
+	helper.SetLogger(logger)
+	job.SetLogger(logger)
+	service.SetLogger(logger)
+	middleware.SetLogger(logger)
 
-	// Setup Zap logger
-	logger, _ := zap.NewProduction()
-	defer func() { _ = logger.Sync() }()
-	sugar := logger.Sugar()
-	sugar.Info("🚀 Starting Stocky backend...")
+	logger.Info("🚀 Starting Stocky backend...")
 
 	// Initialize Snowflake ID generator
 	if err := helper.InitSnowflake(); err != nil {
-		sugar.Fatalw("❌ Failed to initialize Snowflake", "error", err)
+		logger.WithError(err).Fatal("❌ Failed to initialize Snowflake")
 	}
 
 	// Connect to PostgreSQL
 	db.Connect()
+	logger.Info("📦 Database connected successfully")
 
+	// Setup Gin
 	r := gin.New()
 	r.Use(gin.Recovery())
 	r.Use(middleware.LoggerMiddleware())
@@ -41,8 +53,8 @@ func main() {
 	api := r.Group("/api")
 	{
 		// Normal user routes
-		handler.RegisterUserRoutes(api)  // no role restriction
-		handler.RegisterStockRoutes(api) // public
+		handler.RegisterUserRoutes(api)
+		handler.RegisterStockRoutes(api)
 
 		// Admin-only routes
 		adminAPI := api.Group("/")
@@ -65,8 +77,10 @@ func main() {
 		port = "8080"
 	}
 
-	sugar.Infof("✅ Server running on port %s", port)
+	logger.WithField("port", port).Info("✅ Server running")
+
+	// Start server
 	if err := r.Run(":" + port); err != nil {
-		sugar.Fatalw("Failed to start server", "error", err)
+		logger.WithError(err).Fatal("❌ Failed to start server")
 	}
 }

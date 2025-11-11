@@ -1,86 +1,104 @@
 package service
 
 import (
+	"github.com/Sibunnayak/stocky-assignment/db"
 	"github.com/Sibunnayak/stocky-assignment/internal/data"
 	"github.com/Sibunnayak/stocky-assignment/internal/helper"
 	"github.com/Sibunnayak/stocky-assignment/model"
-	"github.com/Sibunnayak/stocky-assignment/db"
+	"github.com/sirupsen/logrus"
 	"gorm.io/gorm"
-	"go.uber.org/zap"
 )
 
-var logger, _ = zap.NewProduction()
-var sugar = logger.Sugar()
-
 func GiveRewardToUser(userID int64, stockSymbol string, quantity float64, rewardType string) error {
-	sugar.Infow("Starting GiveRewardToUser", "user_id", userID, "stock", stockSymbol, "quantity", quantity)
+	logger.WithFields(logrus.Fields{
+		"user_id":  userID,
+		"symbol":   stockSymbol,
+		"quantity": quantity,
+	}).Info("Starting GiveRewardToUser")
 
 	return db.DB.Transaction(func(tx *gorm.DB) error {
-		// 1️⃣ Fetch current stock price
+		// Fetch current stock price
 		price, err := helper.GetStockPrice(stockSymbol)
 		if err != nil {
-			sugar.Errorw("Failed to fetch stock price", "symbol", stockSymbol, "error", err)
+			logger.WithFields(logrus.Fields{
+				"symbol": stockSymbol,
+				"error":  err,
+			}).Error("Failed to fetch stock price")
 			return err
 		}
-		sugar.Infow("Fetched stock price", "symbol", stockSymbol, "price", price)
+		logger.WithFields(logrus.Fields{
+			"symbol": stockSymbol,
+			"price":  price,
+		}).Info("Fetched stock price")
 
-		// 2️⃣ Create reward
+		// Create reward
 		reward := model.Reward{
-			UserID:       userID,
-			StockSymbol:  stockSymbol,
-			Quantity:     quantity,
+			UserID:        userID,
+			StockSymbol:   stockSymbol,
+			Quantity:      quantity,
 			PricePerShare: price,
-			RewardType:   rewardType,
+			RewardType:    rewardType,
 		}
 		if err := data.CreateReward(&reward); err != nil {
-			sugar.Errorw("Failed to create reward", "error", err)
+			logger.WithError(err).Error("Failed to create reward")
 			return err
 		}
-		sugar.Infow("Reward created", "reward_id", reward.ID)
+		logger.WithField("reward_id", reward.ID).Info("Reward created successfully")
 
-		// 3️⃣ Ledger entries
+		// Ledger entries
 		ledgerEntries := []model.LedgerEntry{
 			{UserID: userID, RewardID: &reward.ID, EntryType: "stocky_purchase", AccountType: "debit", AmountINR: quantity * price, StockSymbol: &stockSymbol, Quantity: &quantity},
-			{UserID: userID, RewardID: &reward.ID, EntryType: "brokerage_fee", AccountType: "debit", AmountINR: (quantity*price)*0.001},
-			{UserID: userID, RewardID: &reward.ID, EntryType: "stt", AccountType: "debit", AmountINR: (quantity*price)*0.00025},
-			{UserID: userID, RewardID: &reward.ID, EntryType: "reward_to_user", AccountType: "credit", AmountINR: quantity*price, StockSymbol: &stockSymbol, Quantity: &quantity},
+			{UserID: userID, RewardID: &reward.ID, EntryType: "brokerage_fee", AccountType: "debit", AmountINR: (quantity * price) * 0.001},
+			{UserID: userID, RewardID: &reward.ID, EntryType: "stt", AccountType: "debit", AmountINR: (quantity * price) * 0.00025},
+			{UserID: userID, RewardID: &reward.ID, EntryType: "reward_to_user", AccountType: "credit", AmountINR: quantity * price, StockSymbol: &stockSymbol, Quantity: &quantity},
 		}
 		if err := data.CreateLedgerEntries(ledgerEntries); err != nil {
-			sugar.Errorw("Failed to create ledger entries", "error", err)
+			logger.WithError(err).Error("Failed to create ledger entries")
 			return err
 		}
-		sugar.Infow("Ledger entries created", "count", len(ledgerEntries))
+		logger.WithField("count", len(ledgerEntries)).Info("Ledger entries created successfully")
 
-		// 4️⃣ Update portfolio
+		// Update portfolio
 		portfolio, err := data.GetUserPortfolio(userID, stockSymbol)
 		if err != nil {
 			if err == gorm.ErrRecordNotFound {
 				portfolio = &model.UserPortfolio{
-					UserID:      userID,
-					StockSymbol: stockSymbol,
+					UserID:        userID,
+					StockSymbol:   stockSymbol,
 					TotalQuantity: quantity,
 					CurrentPrice:  price,
 				}
 				if err := data.CreateUserPortfolio(portfolio); err != nil {
-					sugar.Errorw("Failed to create user portfolio", "error", err)
+					logger.WithError(err).Error("Failed to create user portfolio")
 					return err
 				}
-				sugar.Infow("Portfolio created", "user_id", userID, "stock", stockSymbol)
+				logger.WithFields(logrus.Fields{
+					"user_id": userID,
+					"symbol":  stockSymbol,
+				}).Info("Portfolio created successfully")
 			} else {
-				sugar.Errorw("Failed to fetch portfolio", "error", err)
+				logger.WithError(err).Error("Failed to fetch portfolio")
 				return err
 			}
 		} else {
 			portfolio.TotalQuantity += quantity
 			portfolio.CurrentPrice = price
 			if err := data.UpdateUserPortfolio(portfolio); err != nil {
-				sugar.Errorw("Failed to update portfolio", "error", err)
+				logger.WithError(err).Error("Failed to update portfolio")
 				return err
 			}
-			sugar.Infow("Portfolio updated", "user_id", userID, "stock", stockSymbol, "total_quantity", portfolio.TotalQuantity)
+			logger.WithFields(logrus.Fields{
+				"user_id":        userID,
+				"symbol":         stockSymbol,
+				"total_quantity": portfolio.TotalQuantity,
+			}).Info("Portfolio updated successfully")
 		}
 
-		sugar.Infow("Reward process completed successfully", "user_id", userID, "stock", stockSymbol)
+		logger.WithFields(logrus.Fields{
+			"user_id": userID,
+			"symbol":  stockSymbol,
+		}).Info("Reward process completed successfully")
+
 		return nil
 	})
 }
@@ -88,7 +106,10 @@ func GiveRewardToUser(userID int64, stockSymbol string, quantity float64, reward
 func GetTodayRewards(userID int64) (interface{}, error) {
 	rewards, err := data.GetRewardsToday(userID)
 	if err != nil {
-		sugar.Errorw("Failed to get today's rewards", "user_id", userID, "error", err)
+		logger.WithFields(logrus.Fields{
+			"user_id": userID,
+			"error":   err,
+		}).Error("Failed to get today's rewards")
 		return nil, err
 	}
 	return rewards, nil
@@ -97,7 +118,10 @@ func GetTodayRewards(userID int64) (interface{}, error) {
 func GetHistoricalINR(userID int64) (interface{}, error) {
 	history, err := data.GetHistoricalINR(userID)
 	if err != nil {
-		sugar.Errorw("Failed to get historical INR", "user_id", userID, "error", err)
+		logger.WithFields(logrus.Fields{
+			"user_id": userID,
+			"error":   err,
+		}).Error("Failed to get historical INR")
 		return nil, err
 	}
 	return history, nil
@@ -106,11 +130,14 @@ func GetHistoricalINR(userID int64) (interface{}, error) {
 func GetUserStats(userID int64) (interface{}, error) {
 	shares, totalINR, err := data.GetStats(userID)
 	if err != nil {
-		sugar.Errorw("Failed to get stats", "user_id", userID, "error", err)
+		logger.WithFields(logrus.Fields{
+			"user_id": userID,
+			"error":   err,
+		}).Error("Failed to get user stats")
 		return nil, err
 	}
 	return map[string]interface{}{
-		"total_shares_today": shares,
+		"total_shares_today":    shares,
 		"current_portfolio_inr": totalINR,
 	}, nil
 }

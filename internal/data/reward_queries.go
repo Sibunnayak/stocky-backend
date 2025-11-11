@@ -7,7 +7,7 @@ import (
 	"github.com/Sibunnayak/stocky-assignment/model"
 )
 
-// CreateReward inserts a new reward record
+// CreateReward creates a new reward entry
 func CreateReward(reward *model.Reward) error {
 	return db.DB.Create(reward).Error
 }
@@ -23,7 +23,7 @@ func GetRewardsToday(userID int64) ([]model.Reward, error) {
 	return rewards, nil
 }
 
-// GetHistoricalINR fetches daily INR value for all past rewards (up to yesterday)
+// GetHistoricalINR fetches historical INR rewards for a user
 func GetHistoricalINR(userID int64) ([]struct {
 	Date     time.Time
 	TotalINR float64
@@ -43,9 +43,8 @@ func GetHistoricalINR(userID int64) ([]struct {
 	return result, nil
 }
 
-// GetStats fetches total shares today by symbol + portfolio value
+// GetStats fetches total shares rewarded today by stock symbol and current portfolio INR value
 func GetStats(userID int64) (map[string]float64, float64, error) {
-	// Total shares today by symbol
 	var rewards []struct {
 		StockSymbol string
 		TotalQty    float64
@@ -64,7 +63,6 @@ func GetStats(userID int64) (map[string]float64, float64, error) {
 		totalShares[r.StockSymbol] = r.TotalQty
 	}
 
-	// Current portfolio INR value
 	var totalINR float64
 	if err := db.DB.Model(&model.UserPortfolio{}).
 		Select("sum(total_quantity * current_price)").

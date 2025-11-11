@@ -31,10 +31,3 @@ func GenerateID() int64 {
     }
     return node.Generate().Int64()
 }
-// Generate a new Snowflake ID as string
-func GenerateIDString() string {
-	if node == nil {
-		panic("Snowflake node is not initialized. Call InitSnowflake() first.")
-	}
-	return node.Generate().String()
-}
