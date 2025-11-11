@@ -1,0 +1,389 @@
+{
+	"info": {
+		"_postman_id": "29d88476-51e0-4336-aab5-e93aa5d6c945",
+		"name": "Stocky",
+		"schema": "https://schema.getpostman.com/json/collection/v2.0.0/collection.json",
+		"_exporter_id": "37378833"
+	},
+	"item": [
+		{
+			"name": "user management",
+			"item": [
+				{
+					"name": "user register",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\":\"Admin User\",\"email\":\"admin@example.com\",\"mobile\":\"9999999999\",\"password\":\"AdminPassword123\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{Api-endpoint}}/register"
+					},
+					"response": []
+				},
+				{
+					"name": "user register (normal)",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"name\":\"Normal User\",\"email\":\"user@example.com\",\"mobile\":\"8888888888\",\"password\":\"UserPassword123\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "{{Api-endpoint}}/register"
+					},
+					"response": []
+				},
+				{
+					"name": "admin login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let response = pm.response.json(); \r",
+									"pm.collectionVariables.set(\"admin-token\", response.token);\r",
+									"\r",
+									""
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"admin@example.com\",\"password\":\"AdminPassword123\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://localhost:8080/api/login"
+					},
+					"response": []
+				},
+				{
+					"name": "user login",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"let response = pm.response.json(); \r",
+									"pm.collectionVariables.set(\"user-token\", response.token);"
+								],
+								"type": "text/javascript",
+								"packages": {},
+								"requests": {}
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\"email\":\"user@example.com\",\"password\":\"UserPassword123\"}",
+							"options": {
+								"raw": {
+									"language": "json"
+								}
+							}
+						},
+						"url": "http://localhost:8080/api/login"
+					},
+					"response": []
+				},
+				{
+					"name": "user by id/email/mobile",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{admin-token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{Api-endpoint}}/user?email=admin@example.com",
+							"host": [
+								"{{Api-endpoint}}"
+							],
+							"path": [
+								"user"
+							],
+							"query": [
+								{
+									"key": "email",
+									"value": "admin@example.com"
+								},
+								{
+									"key": "id",
+									"value": "",
+									"disabled": true
+								},
+								{
+									"key": "mobile",
+									"value": "",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "List Users",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": {
+								"token": "{{admin-token}}"
+							}
+						},
+						"method": "GET",
+						"header": [],
+						"url": "{{Api-endpoint}}/users"
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "stock fetch",
+			"item": [
+				{
+					"name": "stocks avilable",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "{{Api-endpoint}}/stocks/indian?exchange=NSE&query=TCS",
+							"host": [
+								"{{Api-endpoint}}"
+							],
+							"path": [
+								"stocks",
+								"indian"
+							],
+							"query": [
+								{
+									"key": "exchange",
+									"value": "NSE",
+									"description": "NSE or BSE"
+								},
+								{
+									"key": "query",
+									"value": "TCS",
+									"description": "any symbol"
+								},
+								{
+									"key": "limit",
+									"value": "50",
+									"disabled": true
+								}
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "getting symbol details",
+					"request": {
+						"method": "GET",
+						"header": [],
+						"url": {
+							"raw": "https://financialmodelingprep.com/stable/profile?symbol=TCS&apikey=CoeIwEXIrwJ8DMY4LjEXNG2ZaXnZxtzW",
+							"protocol": "https",
+							"host": [
+								"financialmodelingprep",
+								"com"
+							],
+							"path": [
+								"stable",
+								"profile"
+							],
+							"query": [
+								{
+									"key": "symbol",
+									"value": "TCS"
+								},
+								{
+									"key": "apikey",
+									"value": "CoeIwEXIrwJ8DMY4LjEXNG2ZaXnZxtzW"
+								}
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "Give Reward to User",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{admin-token}}"
+					}
+				},
+				"method": "POST",
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json"
+					}
+				],
+				"body": {
+					"mode": "raw",
+					"raw": "{\n  \"user_id\": 1988141606011670528,\n  \"stock_symbol\": \"TCS\",\n  \"quantity\": 5,\n  \"reward_type\": \"onboarding\"\n}",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
+				},
+				"url": "{{Api-endpoint}}/reward"
+			},
+			"response": []
+		},
+		{
+			"name": "Today's reward for user",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{admin-token}}"
+					}
+				},
+				"method": "GET",
+				"header": [],
+				"url": "{{Api-endpoint}}/today-stocks/1988141606011670528"
+			},
+			"response": []
+		},
+		{
+			"name": "Historical values",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{admin-token}}"
+					}
+				},
+				"method": "GET",
+				"header": [],
+				"url": "{{Api-endpoint}}/historical-inr/1988141606011670528"
+			},
+			"response": []
+		},
+		{
+			"name": "status",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{admin-token}}"
+					}
+				},
+				"method": "GET",
+				"header": [],
+				"url": "{{Api-endpoint}}/stats/1988141606011670528"
+			},
+			"response": []
+		},
+		{
+			"name": "user portfolio",
+			"request": {
+				"auth": {
+					"type": "bearer",
+					"bearer": {
+						"token": "{{admin-token}}"
+					}
+				},
+				"method": "GET",
+				"header": [],
+				"url": "{{Api-endpoint}}/portfolio/1988141606011670528"
+			},
+			"response": []
+		}
+	],
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"packages": {},
+				"requests": {},
+				"exec": [
+					""
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "Api-endpoint",
+			"value": ""
+		},
+		{
+			"key": "admin-token",
+			"value": ""
+		},
+		{
+			"key": "user-token",
+			"value": "",
+			"type": "default"
+		}
+	]
+}
